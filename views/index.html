@@ -6,7 +6,7 @@
         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <script src="https://unpkg.com/htmx.org/dist/htmx.min.js"></script>
+        <script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js"></script>
         <link rel="stylesheet" href="style.css">
     </head>
     <body>
@@ -20,13 +20,12 @@
       <script>
         const callFailed = document.getElementById("call-failed").innerHTML;
 
-        // htmx does not swap error responses by default.
+        // htmx does not swap error responses by default. Their body is not used,
+        // as it may come from a reverse proxy.
         document.addEventListener("htmx:beforeSwap", ({ detail }) => {
           if (!detail.isError) return;
           detail.shouldSwap = true;
-          // /notify answers a failed call with a 500. Anything else, such as a
-          // 502 from a reverse proxy, has a body that is not meant for the page.
-          if (detail.xhr.status !== 500) detail.serverResponse = callFailed;
+          detail.serverResponse = callFailed;
         });
 
         // The request never reached the server.
