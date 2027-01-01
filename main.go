@@ -8,13 +8,14 @@ import (
 	"ImOverlord/call-bell/internal/metrics"
 	"ImOverlord/call-bell/internal/notification"
 	"ImOverlord/call-bell/internal/responses"
+	"context"
 	"fmt"
 	"html/template"
 	"io"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 	"github.com/rs/zerolog/log"
 )
 
@@ -24,7 +25,7 @@ type Template struct {
 	templates *template.Template
 }
 
-func (t *Template) Render(w io.Writer, name string, data any, _ echo.Context) error {
+func (t *Template) Render(_ *echo.Context, w io.Writer, name string, data any) error {
 	return t.templates.ExecuteTemplate(w, name, data)
 }
 
@@ -43,10 +44,8 @@ func main() {
 	envConfig := env.Load()
 
 	e := echo.New()
-	e.HideBanner = true
-	e.HidePort = true
 	e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
-		RequestIDHandler: func(c echo.Context, s string) {
+		RequestIDHandler: func(c *echo.Context, s string) {
 			c.Set("RequestID", s)
 		},
 	}))
@@ -83,19 +82,19 @@ func main() {
 		log.Fatal().Err(loadErr).Msg("Unable to create the default button")
 	}
 
-	e.GET("/", func(context echo.Context) error {
-		return context.Render(http.StatusOK, "index", State{Buttons: conf.Buttons})
+	e.GET("/", func(c *echo.Context) error {
+		return c.Render(http.StatusOK, "index", State{Buttons: conf.Buttons})
 	})
 
-	e.POST("/notify", func(context echo.Context) error {
-		logger := logger.GetContextLogger(context)
-		btn, found := buttons[context.QueryParam("type")]
+	e.POST("/notify", func(c *echo.Context) error {
+		logger := logger.GetContextLogger(c)
+		btn, found := buttons[c.QueryParam("type")]
 		if !found {
 			btn = unknownButton
 		}
 		if err := notificationService.Notify(btn.Message); err != nil {
 			logger.Error().Err(err).Msg("Error while creating notification")
-			return context.Render(
+			return c.Render(
 				http.StatusInternalServerError,
 				"message",
 				State{Buttons: conf.Buttons, Message: "Error"},
@@ -105,8 +104,10 @@ func main() {
 		if err != nil {
 			logger.Error().Err(err).Msg("Failed to pick a response")
 		}
-		return context.Render(http.StatusOK, "message", State{Buttons: conf.Buttons, Message: response})
+		return c.Render(http.StatusOK, "message", State{Buttons: conf.Buttons, Message: response})
 	})
 	log.Info().Msgf("Starting server on port %s", envConfig.Port)
-	log.Fatal().Err(e.Start(fmt.Sprintf(":%s", envConfig.Port))).Msg("Error while starting HTTP server")
+	server := echo.StartConfig{Address: fmt.Sprintf(":%s", envConfig.Port), HideBanner: true, HidePort: true}
+	// A context that is never cancelled leaves SIGINT and SIGTERM to stop the process.
+	log.Fatal().Err(server.Start(context.Background(), e)).Msg("Error while starting HTTP server")
 }
