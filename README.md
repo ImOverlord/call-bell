@@ -22,7 +22,7 @@
 
 # About
 
-A simple web application that provides a customizable call bell interface with notification capabilities. It supports multiple notification backends (Slack and Mattermost) and can be easily configured to display custom buttons with different messages. When a button is clicked, it not only sends a notification but also displays a random joke on the interface.
+A simple web application that provides a customizable call bell interface with notification capabilities. It supports multiple notification backends (Slack and Mattermost) and can be easily configured to display custom buttons with different messages. When a button is clicked, it not only sends a notification but also displays a random response (a joke by default) on the interface.
 
 ## Prerequisites
 
@@ -90,10 +90,28 @@ docker run -d \
 
 - Support for Slack and Mattermost notifications
 - Simple and intuitive web interface
-- Built-in random joke responses when buttons are clicked
+- Random responses when buttons are clicked, jokes by default
 - Customizable button messages and emojis
 - Metrics endpoint for monitoring
 - Multi-architecture Docker support
+
+### Responses
+
+The line shown after a click is picked at random from `responses/jokes.yaml`, which is read at startup. The file holds a list under the `responses` key:
+
+```yaml
+responses:
+  - "How do you organize a space party? You planet."
+  - "What do you call a fake noodle? An impasta."
+```
+
+To use your own lines, mount your file over the default one:
+
+```bash
+-v $(pwd)/my-responses.yaml:/responses/jokes.yaml
+```
+
+The application does not start if the file is missing, invalid, empty or contains a blank line.
 
 ### Environment Variables
 
