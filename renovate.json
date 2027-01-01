@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits"
+  ],
+  "ignorePresets": ["group:monorepos", "group:recommended"],
+  "separateMajorMinor": true,
+  "reviewers": ["imoverlord"],
+  "labels": ["dependencies"],
+  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+  "packageRules": [
+    {
+      "description": "Use the deps: commit type so release-please still cuts a release, as with Dependabot",
+      "matchPackageNames": ["*"],
+      "semanticCommitType": "deps"
+    }
+  ]
+}
