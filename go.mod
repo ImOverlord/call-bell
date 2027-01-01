@@ -3,7 +3,7 @@ module ImOverlord/call-bell
 go 1.26.0
 
 require (
-	github.com/caarlos0/env/v6 v6.10.1
+	github.com/caarlos0/env/v11 v11.4.2
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/spf13/viper v1.21.0
 	gopkg.in/yaml.v3 v3.0.1
