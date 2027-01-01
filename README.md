@@ -158,7 +158,11 @@ The application does not start if the file is missing, invalid, empty or contain
 ### API Endpoints
 
 - `GET /`: Main web interface
-- `POST /notify`: Send notifications (requires `type` query parameter)
+- `POST /notify`: Send notifications (requires `type` query parameter, the `type` of a configured button)
+  - `200`: the notification was sent
+  - `400`: `type` is missing or empty, nothing is sent
+  - `404`: `type` matches no button, nothing is sent
+  - `500`: the notification could not be sent
 - `GET /metrics`: Prometheus metrics endpoint
 - `GET /health`: Health check endpoint (returns 200 OK when service is healthy)
 

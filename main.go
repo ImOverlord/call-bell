@@ -40,6 +40,25 @@ type State struct {
 	Message string
 }
 
+// withButton calls next with the button named by the type query parameter.
+// It rejects the request if the type is missing or matches no button.
+func withButton(
+	buttons map[string]*button.Button,
+	next func(c *echo.Context, btn *button.Button) error,
+) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		buttonType := c.QueryParam("type")
+		if buttonType == "" {
+			return echo.NewHTTPError(http.StatusBadRequest, "the type query parameter is required")
+		}
+		btn, found := buttons[buttonType]
+		if !found {
+			return echo.NewHTTPError(http.StatusNotFound, "no button has this type")
+		}
+		return next(c, btn)
+	}
+}
+
 func main() {
 	envConfig := env.Load()
 
@@ -76,22 +95,13 @@ func main() {
 	if loadErr != nil {
 		log.Fatal().Err(loadErr).Msg("Unable to load buttons")
 	}
-	// Used when the requested type matches no configured button.
-	unknownButton, loadErr := button.New(config.Buttons{Message: "button has been clicked"}, defaultResponses)
-	if loadErr != nil {
-		log.Fatal().Err(loadErr).Msg("Unable to create the default button")
-	}
 
 	e.GET("/", func(c *echo.Context) error {
 		return c.Render(http.StatusOK, "index", State{Buttons: conf.Buttons})
 	})
 
-	e.POST("/notify", func(c *echo.Context) error {
+	e.POST("/notify", withButton(buttons, func(c *echo.Context, btn *button.Button) error {
 		logger := logger.GetContextLogger(c)
-		btn, found := buttons[c.QueryParam("type")]
-		if !found {
-			btn = unknownButton
-		}
 		if err := notificationService.Notify(btn.Message); err != nil {
 			logger.Error().Err(err).Msg("Error while creating notification")
 			return c.Render(
@@ -105,7 +115,7 @@ func main() {
 			logger.Error().Err(err).Msg("Failed to pick a response")
 		}
 		return c.Render(http.StatusOK, "message", State{Buttons: conf.Buttons, Message: response})
-	})
+	}))
 	log.Info().Msgf("Starting server on port %s", envConfig.Port)
 	server := echo.StartConfig{Address: fmt.Sprintf(":%s", envConfig.Port), HideBanner: true, HidePort: true}
 	// A context that is never cancelled leaves SIGINT and SIGTERM to stop the process.
