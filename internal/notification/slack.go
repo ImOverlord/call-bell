@@ -9,26 +9,28 @@ import (
 )
 
 type Slack struct {
-	URL string
+	URL    string
+	Client *http.Client
 }
 
-func NewSlackNotification(url string) Notification {
+func NewSlackNotification(url string, client *http.Client) Notification {
 	return &Slack{
-		URL: url,
+		URL:    url,
+		Client: client,
 	}
 }
 
-func (slack *Slack) Notify(msg string) error {
+func (slack *Slack) Notify(ctx context.Context, msg string) error {
 	text := fmt.Sprintf("{\n  \"text\": \"@channel %s\",\n  \"success\": \"true\"\n}", msg)
 	payload := strings.NewReader(text)
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, slack.URL, payload)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, slack.URL, payload)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
 		return err
 	}
 
 	req.Header.Add("Content-Type", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	res, err := slack.Client.Do(req)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
 		return err

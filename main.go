@@ -55,14 +55,15 @@ func main() {
 	e.Renderer = newTemplates()
 	metrics.Handler(e)
 
+	httpClient := notification.NewHTTPClient()
 	var notificationService notification.Notification
 	switch envConfig.NotificationType {
 	case "mattermost", "slack":
-		notificationService = notification.NewSlackNotification(envConfig.NotificationURL)
+		notificationService = notification.NewSlackNotification(envConfig.NotificationURL, httpClient)
 	case "chatto":
-		notificationService = notification.NewChattoNotification(envConfig.NotificationURL)
+		notificationService = notification.NewChattoNotification(envConfig.NotificationURL, httpClient)
 	case "ntfy":
-		notificationService = notification.NewNtfyNotification(envConfig.NotificationURL)
+		notificationService = notification.NewNtfyNotification(envConfig.NotificationURL, httpClient)
 	default:
 		log.Fatal().Msg("NotificationType is invalid")
 	}
@@ -92,7 +93,10 @@ func main() {
 		if !found {
 			btn = unknownButton
 		}
-		if err := notificationService.Notify(btn.Message); err != nil {
+		// The call must still go out if the caller closes the page, so the
+		// context is detached from the request's cancellation.
+		ctx := context.WithoutCancel(c.Request().Context())
+		if err := notificationService.Notify(ctx, btn.Message); err != nil {
 			logger.Error().Err(err).Msg("Error while creating notification")
 			return c.Render(
 				http.StatusInternalServerError,
