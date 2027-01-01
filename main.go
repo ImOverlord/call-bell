@@ -38,6 +38,8 @@ func newTemplates() *Template {
 type State struct {
 	Buttons []config.Buttons
 	Message string
+	// Failed shows the call error instead of Message.
+	Failed bool
 }
 
 func main() {
@@ -97,7 +99,7 @@ func main() {
 			return c.Render(
 				http.StatusInternalServerError,
 				"message",
-				State{Buttons: conf.Buttons, Message: "Error"},
+				State{Buttons: conf.Buttons, Failed: true},
 			)
 		}
 		response, err := btn.Response()

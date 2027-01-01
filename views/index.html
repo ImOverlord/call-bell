@@ -16,6 +16,24 @@
         {{ template "button" . }}
       {{ end }}
       </div>
+      <template id="call-failed">{{ template "failed" }}</template>
+      <script>
+        const callFailed = document.getElementById("call-failed").innerHTML;
+
+        // htmx does not swap error responses by default.
+        document.addEventListener("htmx:beforeSwap", ({ detail }) => {
+          if (!detail.isError) return;
+          detail.shouldSwap = true;
+          // /notify answers a failed call with a 500. Anything else, such as a
+          // 502 from a reverse proxy, has a body that is not meant for the page.
+          if (detail.xhr.status !== 500) detail.serverResponse = callFailed;
+        });
+
+        // The request never reached the server.
+        document.addEventListener("htmx:sendError", () => {
+          document.getElementById("message").innerHTML = callFailed;
+        });
+      </script>
     </body>
 </html>
 {{ end }}
@@ -31,9 +49,13 @@
 </div>
 {{ end }}
 
+{{ define "failed" }}<p class="center error" role="alert">Your call could not be sent, please try again</p>{{ end }}
+
 {{ block "message" .}}
 <div id="message" >
-  {{ if .Message}}
+  {{ if .Failed }}
+  {{ template "failed" }}
+  {{ else if .Message}}
   <p class="center"> {{ .Message }}</a>
   {{ end }}
 </div>
