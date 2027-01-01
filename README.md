@@ -81,6 +81,8 @@ export NOTIFICATION_TYPE="chatto"
 export NOTIFICATION_URL="https://chatto.example.com/webhooks/incoming/<credential>?room_id=<room-id>"
 ```
 
+Each notification starts with `@all`, which mentions every member of the room.
+
 The URL contains the webhook credential, so keep it secret.
 
 ## Usage

@@ -39,7 +39,8 @@ func (chatto *Chatto) Notify(msg string) error {
 }
 
 func (chatto *Chatto) send(msg string) error {
-	payload, err := json.Marshal(map[string]string{"text": msg})
+	// @all is Chatto's equivalent of @channel: it mentions every room member.
+	payload, err := json.Marshal(map[string]string{"text": "@all " + msg})
 	if err != nil {
 		return err
 	}

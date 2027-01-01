@@ -23,7 +23,7 @@ func TestChattoNotify(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Notify: %v", err)
 	}
-	if want := `{"text":"say \"food\""}`; body != want {
+	if want := `{"text":"@all say \"food\""}`; body != want {
 		t.Errorf("body = %s, want %s", body, want)
 	}
 	if roomID != "R1" || contentType != "application/json" {
