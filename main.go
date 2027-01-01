@@ -95,6 +95,11 @@ func main() {
 	if loadErr != nil {
 		log.Fatal().Err(loadErr).Msg("Unable to load buttons")
 	}
+	for _, btn := range conf.Buttons {
+		if btn.Type == "" {
+			log.Warn().Str("text", btn.Text).Msg("Button has no type, its calls will be rejected")
+		}
+	}
 
 	e.GET("/", func(c *echo.Context) error {
 		return c.Render(http.StatusOK, "index", State{Buttons: conf.Buttons})

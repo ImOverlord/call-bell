@@ -21,8 +21,8 @@
 {{ end }}
 {{ define "button"  }}
 <div class="item">
-  <button hx-post="/notify?type={{ .Type | urlquery }}" hx-target="#message" hx-indicator="#request-loading-{{ .Type }}">
-    <div class="request-loading" id="request-loading-{{ .Type }}" class="htmx-indicator">
+  <button hx-post="/notify?type={{ .Type | urlquery }}" hx-target="#message" hx-indicator="find .request-loading">
+    <div class="request-loading">
       <div class="loader"></div>
       <div class="loader-text">Sending Request</div>
     </div>

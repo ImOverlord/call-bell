@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 
 	"ImOverlord/call-bell/internal/button"
@@ -62,6 +63,7 @@ func TestNotifyType(t *testing.T) {
 func TestPageButtonMatchesItsType(t *testing.T) {
 	t.Parallel()
 	hxPost := regexp.MustCompile(`hx-post="([^"]*)"`)
+	hxIndicator := regexp.MustCompile(`hx-indicator="([^"]*)"`)
 	for _, buttonType := range []string{"hungry", "food & drink", "a+b", "50%", "caf\u00e9#1"} {
 		t.Run(buttonType, func(t *testing.T) {
 			t.Parallel()
@@ -73,6 +75,11 @@ func TestPageButtonMatchesItsType(t *testing.T) {
 			match := hxPost.FindStringSubmatch(page.String())
 			if match == nil {
 				t.Fatalf("no hx-post in %q", page.String())
+			}
+			// htmx drops the call if this is not a valid CSS selector.
+			indicator := hxIndicator.FindStringSubmatch(page.String())
+			if indicator == nil || strings.Contains(html.UnescapeString(indicator[1]), buttonType) {
+				t.Errorf("hx-indicator is missing or depends on the type: %q", indicator)
 			}
 			target := html.UnescapeString(match[1])
 			if status, called := postNotify(t, target, conf); status != http.StatusOK || called != buttonType {

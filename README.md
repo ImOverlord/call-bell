@@ -61,6 +61,8 @@ docker pull ghcr.io/imoverlord/call-bell:latest
 }
 ```
 
+Each button needs a `type`. Calls from a button without one are rejected, and a warning is logged at startup.
+
 2. Set the required environment variables:
 ```bash
 export NOTIFICATION_URL="your-webhook-url"
