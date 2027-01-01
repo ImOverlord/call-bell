@@ -61,6 +61,9 @@
   description: "This PR causes a minor bump in the version number"
 
 # Release Please
+- name: "release"
+  color: 0e8a16
+  description: "Release pull request"
 - name: "autorelease: pending"
   color: "#ededed"
 - name: "autorelease: tagged"

@@ -5,6 +5,7 @@
       "release-type": "go",
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": true,
+      "extra-label": "release",
       "changelog-sections": [
         { "type": "feat", "section": "Features" },
         { "type": "feature", "section": "Features" },
