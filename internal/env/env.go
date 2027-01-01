@@ -1,7 +1,7 @@
 package env
 
 import (
-	"github.com/caarlos0/env/v6"
+	"github.com/caarlos0/env/v11"
 	"github.com/rs/zerolog/log"
 )
 
