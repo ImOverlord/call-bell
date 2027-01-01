@@ -40,6 +40,7 @@ dockers:
       - "--platform=linux/amd64"
     extra_files:
       - views
+      - responses
   - image_templates:
       - "{{ .Env.REGISTRY }}/{{ tolower .Env.IMAGE_NAME }}:{{ .Version }}-arm64"
       - "{{ .Env.REGISTRY }}/{{ tolower .Env.IMAGE_NAME }}:latest-arm64"
@@ -51,6 +52,7 @@ dockers:
       - "--platform=linux/arm64"
     extra_files:
       - views
+      - responses
 
 docker_manifests:
   - name_template: "{{ .Env.REGISTRY }}/{{ tolower .Env.IMAGE_NAME }}:{{ .Version }}"

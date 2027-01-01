@@ -3,10 +3,10 @@ package main
 import (
 	"ImOverlord/call-bell/internal/config"
 	"ImOverlord/call-bell/internal/env"
-	"ImOverlord/call-bell/internal/jokes"
 	"ImOverlord/call-bell/internal/logger"
 	"ImOverlord/call-bell/internal/metrics"
 	"ImOverlord/call-bell/internal/notification"
+	"ImOverlord/call-bell/internal/responses"
 	"fmt"
 	"html/template"
 	"io"
@@ -16,6 +16,8 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 	"github.com/rs/zerolog/log"
 )
+
+const responsesPath = "responses/jokes.yaml"
 
 type Template struct {
 	templates *template.Template
@@ -64,6 +66,10 @@ func main() {
 	}
 
 	conf := config.ReadConfig()
+	defaultResponses, loadErr := responses.Load(responsesPath)
+	if loadErr != nil {
+		log.Fatal().Err(loadErr).Msg("Unable to load responses")
+	}
 
 	e.GET("/", func(context echo.Context) error {
 		return context.Render(http.StatusOK, "index", State{Buttons: conf.Buttons})
@@ -87,11 +93,11 @@ func main() {
 				State{Buttons: conf.Buttons, Message: "Error"},
 			)
 		}
-		joke, err := jokes.GetJoke()
+		response, err := defaultResponses.GetRandom()
 		if err != nil {
-			logger.Error().Err(err).Msg("Failed to generate a joke")
+			logger.Error().Err(err).Msg("Failed to pick a response")
 		}
-		return context.Render(http.StatusOK, "message", State{Buttons: conf.Buttons, Message: joke})
+		return context.Render(http.StatusOK, "message", State{Buttons: conf.Buttons, Message: response})
 	})
 	log.Info().Msgf("Starting server on port %s", envConfig.Port)
 	log.Fatal().Err(e.Start(fmt.Sprintf(":%s", envConfig.Port))).Msg("Error while starting HTTP server")
