@@ -60,6 +60,8 @@ func main() {
 	switch envConfig.NotificationType {
 	case "mattermost", "slack":
 		notificationService = notification.NewSlackNotification(envConfig.NotificationURL)
+	case "chatto":
+		notificationService = notification.NewChattoNotification(envConfig.NotificationURL)
 	case "ntfy":
 		notificationService = notification.NewNtfyNotification(envConfig.NotificationURL)
 	default:

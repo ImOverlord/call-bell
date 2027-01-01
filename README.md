@@ -22,13 +22,13 @@
 
 # About
 
-A simple web application that provides a customizable call bell interface with notification capabilities. It supports multiple notification backends (Slack and Mattermost) and can be easily configured to display custom buttons with different messages. When a button is clicked, it not only sends a notification but also displays a random response (a joke by default) on the interface.
+A simple web application that provides a customizable call bell interface with notification capabilities. It supports multiple notification backends (Slack, Mattermost, ntfy and Chatto) and can be easily configured to display custom buttons with different messages. When a button is clicked, it not only sends a notification but also displays a random response (a joke by default) on the interface.
 
 ## Prerequisites
 
 - Go 1.21 or later
 - Docker (optional, for containerized deployment)
-- A notification service (Slack or Mattermost webhook URL)
+- A notification service (Slack, Mattermost or Chatto webhook URL, or an ntfy topic URL)
 
 ## Installation
 
@@ -64,9 +64,24 @@ docker pull ghcr.io/imoverlord/call-bell:latest
 2. Set the required environment variables:
 ```bash
 export NOTIFICATION_URL="your-webhook-url"
-export NOTIFICATION_TYPE="slack"  # or "mattermost"
+export NOTIFICATION_TYPE="slack"  # or "mattermost", "ntfy", "chatto"
 export PORT="8080"  # or your preferred port
 ```
+
+### Chatto
+
+Chatto 0.5 or later is required.
+
+1. In **Server Admin → Bots**, create a bot, grant it `message.post` and add it to the room.
+2. On the bot's **Integrations** page, create an incoming webhook and select that room. The URL ends in `?room_id=...`.
+3. Use that URL:
+
+```bash
+export NOTIFICATION_TYPE="chatto"
+export NOTIFICATION_URL="https://chatto.example.com/webhooks/incoming/<credential>?room_id=<room-id>"
+```
+
+The URL contains the webhook credential, so keep it secret.
 
 ## Usage
 
@@ -88,7 +103,7 @@ docker run -d \
 
 ### Features
 
-- Support for Slack and Mattermost notifications
+- Support for Slack, Mattermost, ntfy and Chatto notifications
 - Simple and intuitive web interface
 - Random responses when buttons are clicked, jokes by default
 - Customizable button messages and emojis
@@ -135,7 +150,7 @@ The application does not start if the file is missing, invalid, empty or contain
 | Variable | Description | Required | Default |
 |----------|-------------|----------|---------|
 | `NOTIFICATION_URL` | URL where notifications will be sent | Yes | - |
-| `NOTIFICATION_TYPE` | Type of notification service (mattermost/slack) | Yes | - |
+| `NOTIFICATION_TYPE` | Type of notification service (mattermost/slack/ntfy/chatto) | Yes | - |
 | `PORT` | Port number the application will listen on | No | 9000 |
 
 ### API Endpoints
