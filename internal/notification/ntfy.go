@@ -25,7 +25,7 @@ func (ntfy *Ntfy) Notify(ctx context.Context, msg string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, ntfy.URL, payload)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
-		return err
+		return redactURL(err)
 	}
 
 	req.Header.Add("Title", "Call Bell")
@@ -34,7 +34,7 @@ func (ntfy *Ntfy) Notify(ctx context.Context, msg string) error {
 	res, err := ntfy.Client.Do(req)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
-		return err
+		return redactURL(err)
 	}
 	defer res.Body.Close()
 

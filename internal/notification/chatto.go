@@ -5,11 +5,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"strings"
 )
 
@@ -65,13 +63,4 @@ func (chatto *Chatto) send(ctx context.Context, msg string) error {
 		return fmt.Errorf("Chatto Error: %s: %s", res.Status, strings.TrimSpace(string(reason)))
 	}
 	return nil
-}
-
-// redactURL drops the request URL from an error, so the credential is not logged.
-func redactURL(err error) error {
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
-		return fmt.Errorf("Chatto request failed: %w", urlErr.Err)
-	}
-	return err
 }

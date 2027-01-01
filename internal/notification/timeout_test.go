@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,11 +39,14 @@ func TestNotifyTimeout(t *testing.T) {
 			client := &http.Client{Timeout: 50 * time.Millisecond}
 			before := testutil.ToFloat64(metrics.NotificationErrorCount)
 
-			err := newNotification(server.URL, client).Notify(t.Context(), "hello")
+			err := newNotification(server.URL+"/s3cret", client).Notify(t.Context(), "hello")
 
 			var netErr net.Error
 			if !errors.As(err, &netErr) || !netErr.Timeout() {
 				t.Fatalf("expected a timeout error, got %v", err)
+			}
+			if strings.Contains(err.Error(), "s3cret") {
+				t.Errorf("error leaks the credential: %v", err)
 			}
 			if got := testutil.ToFloat64(metrics.NotificationErrorCount) - before; got != 1 {
 				t.Errorf("notification_error_total increased by %v, want 1", got)

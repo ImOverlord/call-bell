@@ -26,14 +26,14 @@ func (slack *Slack) Notify(ctx context.Context, msg string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, slack.URL, payload)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
-		return err
+		return redactURL(err)
 	}
 
 	req.Header.Add("Content-Type", "application/json")
 	res, err := slack.Client.Do(req)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
-		return err
+		return redactURL(err)
 	}
 	defer res.Body.Close()
 
