@@ -41,9 +41,11 @@ button:hover {
     gap: 10px;
     justify-content: center;
     flex-wrap: wrap;
+    width: 100%;
   }
   .item {
-    width: 25%;
+    width: calc(25% - 8px);
+    min-width: 12rem;
   }
 }
 .center {
