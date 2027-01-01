@@ -105,7 +105,24 @@ responses:
   - "What do you call a fake noodle? An impasta."
 ```
 
-To use your own lines, mount your file over the default one:
+A button can use its own file with the optional `responses` field, a YAML or JSON path. Relative paths are resolved from the working directory, which is `/` in the Docker image:
+
+```json
+{
+    "type": "hungry",
+    "text": "😮Hungry😋",
+    "message": "Food has been requested",
+    "responses": "responses/food.json"
+}
+```
+
+With Docker, mount the file as well:
+
+```bash
+-v $(pwd)/food.json:/responses/food.json
+```
+
+Buttons without the field use `responses/jokes.yaml`. To replace those default lines, mount your file over it:
 
 ```bash
 -v $(pwd)/my-responses.yaml:/responses/jokes.yaml

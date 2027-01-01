@@ -1,6 +1,7 @@
 package main
 
 import (
+	"ImOverlord/call-bell/internal/button"
 	"ImOverlord/call-bell/internal/config"
 	"ImOverlord/call-bell/internal/env"
 	"ImOverlord/call-bell/internal/logger"
@@ -70,6 +71,15 @@ func main() {
 	if loadErr != nil {
 		log.Fatal().Err(loadErr).Msg("Unable to load responses")
 	}
+	buttons, loadErr := button.NewMap(conf.Buttons, defaultResponses)
+	if loadErr != nil {
+		log.Fatal().Err(loadErr).Msg("Unable to load buttons")
+	}
+	// Used when the requested type matches no configured button.
+	unknownButton, loadErr := button.New(config.Buttons{Message: "button has been clicked"}, defaultResponses)
+	if loadErr != nil {
+		log.Fatal().Err(loadErr).Msg("Unable to create the default button")
+	}
 
 	e.GET("/", func(context echo.Context) error {
 		return context.Render(http.StatusOK, "index", State{Buttons: conf.Buttons})
@@ -77,15 +87,11 @@ func main() {
 
 	e.POST("/notify", func(context echo.Context) error {
 		logger := logger.GetContextLogger(context)
-		queryType := context.QueryParam("type")
-		msg := "button has been clicked"
-		for _, button := range conf.Buttons {
-			if button.Type == queryType {
-				msg = button.Message
-				break
-			}
+		btn, found := buttons[context.QueryParam("type")]
+		if !found {
+			btn = unknownButton
 		}
-		if err := notificationService.Notify(msg); err != nil {
+		if err := notificationService.Notify(btn.Message); err != nil {
 			logger.Error().Err(err).Msg("Error while creating notification")
 			return context.Render(
 				http.StatusInternalServerError,
@@ -93,7 +99,7 @@ func main() {
 				State{Buttons: conf.Buttons, Message: "Error"},
 			)
 		}
-		response, err := defaultResponses.GetRandom()
+		response, err := btn.Response()
 		if err != nil {
 			logger.Error().Err(err).Msg("Failed to pick a response")
 		}

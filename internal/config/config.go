@@ -10,6 +10,8 @@ type Buttons struct {
 	Type    string `json:"type"`
 	Text    string `json:"text"`
 	Message string `json:"message"`
+	// Responses is an optional path to a responses file. The default file is used when empty.
+	Responses string `json:"responses"`
 }
 
 type Config = struct {
