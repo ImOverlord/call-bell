@@ -51,6 +51,14 @@ button:hover {
 .center {
   text-align: center;
 }
+.error {
+  padding: 10px 20px;
+  border: 2px solid #b00020;
+  border-radius: 4px;
+  background-color: #fdecea;
+  color: #b00020;
+  font-weight: bold;
+}
 .loader {
   border: 6px solid #f3f3f3;
   border-top: 6px solid #3498db;
