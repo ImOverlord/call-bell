@@ -3,14 +3,14 @@
 <html lang="en">
     <head>
         <title>Call Bell</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
+        <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Ctext%20y=%22.9em%22%20font-size=%2290%22%3E🔔%3C/text%3E%3C/svg%3E">
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js"></script>
         <link rel="stylesheet" href="style.css">
     </head>
     <body>
-      {{ template "message" .}}
+      <div id="message" aria-live="polite">{{ template "message" . }}</div>
       <div class="container">
       {{ range .Buttons }}
         {{ template "button" . }}
@@ -48,14 +48,10 @@
 </div>
 {{ end }}
 
-{{ define "failed" }}<p class="center error" role="alert">Your call could not be sent, please try again</p>{{ end }}
+{{ define "failed" }}<p class="center error">Your call could not be sent, please try again</p>{{ end }}
 
-{{ block "message" .}}
-<div id="message" >
-  {{ if .Failed }}
-  {{ template "failed" }}
-  {{ else if .Message}}
-  <p class="center"> {{ .Message }}</a>
-  {{ end }}
-</div>
-{{ end }}
+{{ define "message" }}
+{{- if .Failed }}{{ template "failed" }}
+{{- else if .Message }}<p class="center">{{ .Message }}</p>
+{{- end }}
+{{- end }}

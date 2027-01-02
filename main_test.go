@@ -22,7 +22,7 @@ func render(t *testing.T, name string, state State) string {
 func TestMessageFailed(t *testing.T) {
 	t.Parallel()
 	got := render(t, "message", State{Failed: true})
-	for _, want := range []string{failedText, `class="center error"`, `role="alert"`} {
+	for _, want := range []string{failedText, `class="center error"`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in %q", want, got)
 		}
@@ -54,5 +54,36 @@ func TestIndexHoldsFailedTemplate(t *testing.T) {
 	}
 	if strings.Count(got, failedText) != 1 {
 		t.Error("the error is visible before any call")
+	}
+}
+
+func TestMessageFragmentIsInnerContent(t *testing.T) {
+	t.Parallel()
+	tests := map[string]struct {
+		state State
+		want  string
+	}{
+		"success": {State{Message: "a joke"}, `<p class="center">a joke</p>`},
+		"failed":  {State{Failed: true}, `<p class="center error">` + failedText + `</p>`},
+		"empty":   {State{}, ""},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if got := strings.TrimSpace(render(t, "message", tt.state)); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestIndexHasSingleLiveRegion(t *testing.T) {
+	t.Parallel()
+	got := render(t, "index", State{Buttons: []config.Buttons{{Type: "own", Text: "Own"}}})
+	if !strings.Contains(got, `<div id="message" aria-live="polite"></div>`) {
+		t.Errorf("no empty live region in %q", got)
+	}
+	if strings.Count(got, "aria-live=") != 1 || strings.Contains(got, "role=") {
+		t.Errorf("more than one live region, a message would be announced twice: %q", got)
 	}
 }
