@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.2](https://github.com/ImOverlord/call-bell/compare/v1.2.1...v1.2.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* add a timeout to outgoing notification requests ([#79](https://github.com/ImOverlord/call-bell/issues/79)) ([0395697](https://github.com/ImOverlord/call-bell/commit/039569796dd63c76016de6dafe6e9c42d1f817e2))
+* escape Slack and Mattermost messages ([#80](https://github.com/ImOverlord/call-bell/issues/80)) ([7516784](https://github.com/ImOverlord/call-bell/commit/7516784892ecd49cdbec1e8616360001696eb7a0))
+* reject /notify calls with an unknown or missing type ([#82](https://github.com/ImOverlord/call-bell/issues/82)) ([b4f7737](https://github.com/ImOverlord/call-bell/commit/b4f7737c9a975853f341e57d9e221f9c6ff8280e))
+* show a visible error when a call fails ([#81](https://github.com/ImOverlord/call-bell/issues/81)) ([700fbaa](https://github.com/ImOverlord/call-bell/commit/700fbaa65359da0856fa15a9ff7ab2c3aa95a68b))
+
 ## [1.2.1](https://github.com/ImOverlord/call-bell/compare/v1.2.0...v1.2.1) (2027-01-01)
 
 
