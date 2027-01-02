@@ -59,25 +59,31 @@ func TestNotifyType(t *testing.T) {
 	}
 }
 
+func renderPage(t *testing.T, confs ...config.Buttons) string {
+	t.Helper()
+	var page bytes.Buffer
+	if err := newTemplates().Render(nil, &page, "index", State{Buttons: confs}); err != nil {
+		t.Fatal(err)
+	}
+	return page.String()
+}
+
 // The URL in the page must lead back to its own button, whatever its type contains.
 func TestPageButtonMatchesItsType(t *testing.T) {
 	t.Parallel()
 	hxPost := regexp.MustCompile(`hx-post="([^"]*)"`)
 	hxIndicator := regexp.MustCompile(`hx-indicator="([^"]*)"`)
-	for _, buttonType := range []string{"hungry", "food & drink", "a+b", "50%", "caf\u00e9#1"} {
+	for _, buttonType := range []string{"hungry", "a&b c", "food & drink", "a+b", "50%", "caf\u00e9#1"} {
 		t.Run(buttonType, func(t *testing.T) {
 			t.Parallel()
 			conf := config.Buttons{Type: buttonType}
-			var page bytes.Buffer
-			if err := newTemplates().Render(nil, &page, "index", State{Buttons: []config.Buttons{conf}}); err != nil {
-				t.Fatal(err)
-			}
-			match := hxPost.FindStringSubmatch(page.String())
+			page := renderPage(t, conf)
+			match := hxPost.FindStringSubmatch(page)
 			if match == nil {
-				t.Fatalf("no hx-post in %q", page.String())
+				t.Fatalf("no hx-post in %q", page)
 			}
 			// htmx drops the call if this is not a valid CSS selector.
-			indicator := hxIndicator.FindStringSubmatch(page.String())
+			indicator := hxIndicator.FindStringSubmatch(page)
 			if indicator == nil || strings.Contains(html.UnescapeString(indicator[1]), buttonType) {
 				t.Errorf("hx-indicator is missing or depends on the type: %q", indicator)
 			}
@@ -86,5 +92,20 @@ func TestPageButtonMatchesItsType(t *testing.T) {
 				t.Errorf("POST %s: status %d, called button %q", target, status, called)
 			}
 		})
+	}
+}
+
+func TestPageElementIDsDoNotContainType(t *testing.T) {
+	t.Parallel()
+	const buttonType = "a&b caf\u00e9"
+	page := renderPage(t, config.Buttons{Type: buttonType})
+	elementIDs := regexp.MustCompile(`\sid="([^"]*)"`).FindAllStringSubmatch(page, -1)
+	if len(elementIDs) == 0 {
+		t.Fatalf("no element id in %q", page)
+	}
+	for _, id := range elementIDs {
+		if strings.Contains(html.UnescapeString(id[1]), buttonType) {
+			t.Errorf("element id %q contains the button type", id[1])
+		}
 	}
 }
