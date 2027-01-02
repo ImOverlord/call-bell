@@ -26,8 +26,6 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@v5
         id: release-please
-        with:
-          command: manifest
   release:
     needs: [changelog]
     if: needs.changelog.outputs.release_created
