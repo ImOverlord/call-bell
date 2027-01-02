@@ -15,8 +15,8 @@ import (
 )
 
 func TestNewHTTPClientTimeout(t *testing.T) {
-	if got := notification.NewHTTPClient().Timeout; got != 10*time.Second {
-		t.Errorf("Timeout = %s, want 10s", got)
+	if got := notification.NewHTTPClient().Timeout; got != 8*time.Second {
+		t.Errorf("Timeout = %s, want 8s", got)
 	}
 }
 

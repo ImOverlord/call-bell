@@ -129,6 +129,8 @@ func main() {
 	}))
 	log.Info().Msgf("Starting server on port %s", envConfig.Port)
 	server := echo.StartConfig{Address: fmt.Sprintf(":%s", envConfig.Port), HideBanner: true, HidePort: true}
-	// A context that is never cancelled leaves SIGINT and SIGTERM to stop the process.
-	log.Fatal().Err(server.Start(context.Background(), e)).Msg("Error while starting HTTP server")
+	if err := serve(server, e); err != nil {
+		log.Fatal().Err(err).Msg("Error while starting HTTP server")
+	}
+	log.Info().Msg("Server stopped")
 }
