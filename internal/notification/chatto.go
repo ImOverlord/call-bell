@@ -1,18 +1,11 @@
 package notification
 
 import (
-	"ImOverlord/call-bell/internal/metrics"
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
-	"io"
 	"net/http"
-	"strings"
 )
-
-// maxReasonBytes limits how much of an error response is kept.
-const maxReasonBytes = 200
 
 // Chatto posts to a Chatto incoming webhook. The URL holds the webhook
 // credential and the destination room as the room_id query parameter.
@@ -29,13 +22,7 @@ func NewChattoNotification(url string, client *http.Client) Notification {
 }
 
 func (chatto *Chatto) Notify(ctx context.Context, msg string) error {
-	if err := chatto.send(ctx, msg); err != nil {
-		metrics.NotificationErrorCount.Inc()
-		return err
-	}
-
-	metrics.NotificationSuccessCount.Inc()
-	return nil
+	return countResult(chatto.send(ctx, msg))
 }
 
 func (chatto *Chatto) send(ctx context.Context, msg string) error {
@@ -51,16 +38,5 @@ func (chatto *Chatto) send(ctx context.Context, msg string) error {
 	}
 
 	req.Header.Add("Content-Type", "application/json")
-	res, err := chatto.Client.Do(req)
-	if err != nil {
-		return redactURL(err)
-	}
-	defer res.Body.Close()
-
-	if res.StatusCode != http.StatusOK {
-		// The body names the cause, such as channel_not_found.
-		reason, _ := io.ReadAll(io.LimitReader(res.Body, maxReasonBytes))
-		return fmt.Errorf("Chatto Error: %s: %s", res.Status, strings.TrimSpace(string(reason)))
-	}
-	return nil
+	return post(chatto.Client, req, "Chatto")
 }
