@@ -14,7 +14,8 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
-// The tests that send signals to the process must not run in parallel.
+// TestServeAnswersCurrentRequestOnSignal must not run in parallel with other
+// tests, as it sends signals to the whole test process.
 func TestServeAnswersCurrentRequestOnSignal(t *testing.T) {
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM} {
 		t.Run(sig.String(), func(t *testing.T) {
