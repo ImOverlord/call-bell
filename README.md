@@ -163,10 +163,25 @@ The application does not start if the file is missing, invalid, empty or contain
 - `POST /notify`: Send notifications (requires `type` query parameter, the `type` of a configured button)
   - `200`: the notification was sent
   - `400`: `type` is missing or empty, nothing is sent
+  - `403`: a browser sent the request from another site, nothing is sent
   - `404`: `type` matches no button, nothing is sent
   - `500`: the notification could not be sent
 - `GET /metrics`: Prometheus metrics endpoint
 - `GET /health`: Health check endpoint (returns 200 OK when service is healthy)
+
+### Cross-site Requests
+
+`POST /notify` rejects requests that a browser sends from another site, including another subdomain or port. This stops a web page from triggering notifications through the browser of someone who can reach call-bell.
+
+Scripts can still call it directly, as they do not send the `Sec-Fetch-Site` and `Origin` headers that browsers add:
+
+```bash
+curl -X POST "http://localhost:8080/notify?type=hungry"
+```
+
+This is not authentication: anyone who can reach call-bell can send notifications.
+
+The web interface works behind a reverse proxy without extra configuration. The proxy must not remove the `Sec-Fetch-Site`, `Origin` or `HX-Request` headers, or add CORS headers that allow other sites.
 
 ## Development
 

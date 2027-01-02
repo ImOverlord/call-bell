@@ -126,7 +126,7 @@ func main() {
 			logger.Error().Err(err).Msg("Failed to pick a response")
 		}
 		return c.Render(http.StatusOK, "message", State{Buttons: conf.Buttons, Message: response})
-	}))
+	}), rejectCrossSite())
 	log.Info().Msgf("Starting server on port %s", envConfig.Port)
 	server := echo.StartConfig{Address: fmt.Sprintf(":%s", envConfig.Port), HideBanner: true, HidePort: true}
 	// A context that is never cancelled leaves SIGINT and SIGTERM to stop the process.
