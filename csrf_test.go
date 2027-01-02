@@ -1,15 +1,43 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"ImOverlord/call-bell/internal/button"
 	"ImOverlord/call-bell/internal/config"
+	"ImOverlord/call-bell/internal/notification"
+	"ImOverlord/call-bell/internal/responses"
 
 	"github.com/labstack/echo/v5"
 )
+
+// countingNotification counts the notifications instead of sending them.
+type countingNotification struct {
+	calls atomic.Int32
+}
+
+func (n *countingNotification) Notify(context.Context, string) error {
+	n.calls.Add(1)
+	return nil
+}
+
+func newTestServer(t *testing.T, service notification.Notification) *echo.Echo {
+	t.Helper()
+	confs := []config.Buttons{{Type: "hungry"}}
+	defaultResponses, err := responses.Load(responsesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	buttons, err := button.NewMap(confs, defaultResponses)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newServer(confs, buttons, service)
+}
 
 func TestNotifyRejectsCrossSite(t *testing.T) {
 	t.Parallel()
@@ -52,16 +80,8 @@ func TestNotifyRejectsCrossSite(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			buttons, err := button.NewMap([]config.Buttons{{Type: "hungry"}}, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			notified := false
-			e := echo.New()
-			e.POST("/notify", withButton(buttons, func(c *echo.Context, _ *button.Button) error {
-				notified = true
-				return c.NoContent(http.StatusOK)
-			}), rejectCrossSite())
+			service := &countingNotification{}
+			e := newTestServer(t, service)
 			req := httptest.NewRequest(http.MethodPost, "/notify?type=hungry", nil)
 			req.Host = host
 			for key, value := range tt.headers {
@@ -77,18 +97,16 @@ func TestNotifyRejectsCrossSite(t *testing.T) {
 			if rec.Code != want {
 				t.Errorf("status = %d, want %d", rec.Code, want)
 			}
-			if notified != tt.allowed {
+			if notified := service.calls.Load() > 0; notified != tt.allowed {
 				t.Errorf("notified = %t, want %t", notified, tt.allowed)
 			}
 		})
 	}
 }
 
-// A granted preflight would let other sites send the HX-Request header.
 func TestNotifyDoesNotGrantPreflight(t *testing.T) {
 	t.Parallel()
-	e := echo.New()
-	e.POST("/notify", func(c *echo.Context) error { return c.NoContent(http.StatusOK) }, rejectCrossSite())
+	e := newTestServer(t, &countingNotification{})
 	req := httptest.NewRequest(http.MethodOptions, "/notify", nil)
 	req.Header.Set("Origin", "http://evil.example")
 	req.Header.Set("Access-Control-Request-Method", http.MethodPost)

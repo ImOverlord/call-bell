@@ -171,7 +171,7 @@ The application does not start if the file is missing, invalid, empty or contain
 
 ### Cross-site Requests
 
-`POST /notify` rejects requests that a browser sends from another site, including another subdomain or port. This stops a web page from triggering notifications through the browser of someone who can reach call-bell.
+`POST /notify` rejects requests that a browser sends from another site, including another subdomain. This stops a web page from triggering notifications through the browser of someone who can reach call-bell.
 
 Scripts can still call it directly, as they do not send the `Sec-Fetch-Site` and `Origin` headers that browsers add:
 
@@ -182,6 +182,8 @@ curl -X POST "http://localhost:8080/notify?type=hungry"
 This is not authentication: anyone who can reach call-bell can send notifications.
 
 The web interface works behind a reverse proxy without extra configuration. The proxy must not remove the `Sec-Fetch-Site`, `Origin` or `HX-Request` headers, or add CORS headers that allow other sites.
+
+Another port of the same hostname also counts as another site, with one exception. Over plain HTTP, if the proxy drops the port from `Host`, as nginx does with `$host`, a page on port 80 of that hostname is accepted. To avoid this, keep the port, with `proxy_set_header Host $http_host;` in nginx.
 
 ## Development
 
