@@ -28,7 +28,8 @@ func TestSlackNotifyPayload(t *testing.T) {
 			}))
 			defer server.Close()
 
-			if err := notification.NewSlackNotification(server.URL).Notify(msg); err != nil {
+			if err := notification.NewSlackNotification(server.URL, server.Client()).
+				Notify(t.Context(), msg); err != nil {
 				t.Fatalf("Notify: %v", err)
 			}
 

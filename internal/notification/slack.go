@@ -10,7 +10,8 @@ import (
 )
 
 type Slack struct {
-	URL string
+	URL    string
+	Client *http.Client
 }
 
 // slackPayload is the body of a Slack or Mattermost incoming webhook request.
@@ -18,30 +19,31 @@ type slackPayload struct {
 	Text string `json:"text"`
 }
 
-func NewSlackNotification(url string) Notification {
+func NewSlackNotification(url string, client *http.Client) Notification {
 	return &Slack{
-		URL: url,
+		URL:    url,
+		Client: client,
 	}
 }
 
-func (slack *Slack) Notify(msg string) error {
+func (slack *Slack) Notify(ctx context.Context, msg string) error {
 	payload, err := json.Marshal(slackPayload{Text: "@channel " + msg})
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
 		return err
 	}
 
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, slack.URL, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, slack.URL, bytes.NewReader(payload))
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
-		return err
+		return redactURL(err)
 	}
 
 	req.Header.Add("Content-Type", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	res, err := slack.Client.Do(req)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
-		return err
+		return redactURL(err)
 	}
 	defer res.Body.Close()
 

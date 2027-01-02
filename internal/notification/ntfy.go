@@ -9,30 +9,32 @@ import (
 )
 
 type Ntfy struct {
-	URL string
+	URL    string
+	Client *http.Client
 }
 
-func NewNtfyNotification(url string) Notification {
+func NewNtfyNotification(url string, client *http.Client) Notification {
 	return &Ntfy{
-		URL: url,
+		URL:    url,
+		Client: client,
 	}
 }
 
-func (ntfy *Ntfy) Notify(msg string) error {
+func (ntfy *Ntfy) Notify(ctx context.Context, msg string) error {
 	payload := strings.NewReader(msg)
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, ntfy.URL, payload)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, ntfy.URL, payload)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
-		return err
+		return redactURL(err)
 	}
 
 	req.Header.Add("Title", "Call Bell")
 	req.Header.Add("Priority", "urgent")
 	req.Header.Add("Tags", "warning")
-	res, err := http.DefaultClient.Do(req)
+	res, err := ntfy.Client.Do(req)
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
-		return err
+		return redactURL(err)
 	}
 	defer res.Body.Close()
 

@@ -19,7 +19,8 @@ func TestChattoNotify(t *testing.T) {
 	}))
 	defer server.Close()
 
-	err := notification.NewChattoNotification(server.URL + "?room_id=R1").Notify(`say "food"`)
+	err := notification.NewChattoNotification(server.URL+"?room_id=R1", server.Client()).
+		Notify(t.Context(), `say "food"`)
 	if err != nil {
 		t.Fatalf("Notify: %v", err)
 	}
@@ -37,8 +38,8 @@ func TestChattoNotifyErrorStatus(t *testing.T) {
 	}))
 	defer server.Close()
 
-	if err := notification.NewChattoNotification(server.URL).
-		Notify("hello"); err == nil ||
+	if err := notification.NewChattoNotification(server.URL, server.Client()).
+		Notify(t.Context(), "hello"); err == nil ||
 		!strings.Contains(err.Error(), "invalid_token") {
 		t.Fatalf("expected an error with the reason, got %v", err)
 	}
@@ -48,7 +49,8 @@ func TestChattoNotifyDoesNotLeakCredential(t *testing.T) {
 	server := httptest.NewServer(http.NotFoundHandler())
 	server.Close()
 
-	err := notification.NewChattoNotification(server.URL + "/webhooks/incoming/s3cret").Notify("hello")
+	err := notification.NewChattoNotification(server.URL+"/webhooks/incoming/s3cret", http.DefaultClient).
+		Notify(t.Context(), "hello")
 	if err == nil {
 		t.Fatal("expected an error")
 	}
