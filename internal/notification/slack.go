@@ -2,15 +2,21 @@ package notification
 
 import (
 	"ImOverlord/call-bell/internal/metrics"
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
-	"strings"
 )
 
 type Slack struct {
 	URL    string
 	Client *http.Client
+}
+
+// slackPayload is the body of a Slack or Mattermost incoming webhook request.
+type slackPayload struct {
+	Text string `json:"text"`
 }
 
 func NewSlackNotification(url string, client *http.Client) Notification {
@@ -21,9 +27,13 @@ func NewSlackNotification(url string, client *http.Client) Notification {
 }
 
 func (slack *Slack) Notify(ctx context.Context, msg string) error {
-	text := fmt.Sprintf("{\n  \"text\": \"@channel %s\",\n  \"success\": \"true\"\n}", msg)
-	payload := strings.NewReader(text)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, slack.URL, payload)
+	payload, err := json.Marshal(slackPayload{Text: "@channel " + msg})
+	if err != nil {
+		metrics.NotificationErrorCount.Inc()
+		return err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, slack.URL, bytes.NewReader(payload))
 	if err != nil {
 		metrics.NotificationErrorCount.Inc()
 		return redactURL(err)
