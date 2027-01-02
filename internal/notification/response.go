@@ -21,7 +21,10 @@ const (
 	// maxBodyBytes limits how much of an error response is read. It is larger
 	// than maxReasonBytes so that credentials are removed before the text is cut.
 	maxBodyBytes = 4096
-	redacted     = "***"
+	// minSecretBytes is the length from which a part of the URL may be a
+	// credential. Hiding shorter ones would garble the words around them.
+	minSecretBytes = 4
+	redacted       = "***"
 )
 
 // post sends the request and returns an error, safe to log, unless the provider answers 200.
@@ -74,48 +77,47 @@ func readReason(body io.Reader, requestURL *url.URL) string {
 // login counts, in each form that a response could repeat it.
 func urlSecrets(u *url.URL) []string {
 	var secrets []string
-	add := func(values ...string) {
-		for _, value := range values {
+	add := func(value string, minBytes int) {
+		if len(value) >= minBytes && utf8.ValidString(value) {
 			secrets = append(secrets, escapedForms(value)...)
 		}
 	}
 
+	// A part that cannot be unescaped gives an empty string, which add skips.
 	for segment := range strings.SplitSeq(u.EscapedPath(), "/") {
-		add(segment)
-		if decoded, err := url.PathUnescape(segment); err == nil {
-			add(decoded)
-		}
+		decoded, _ := url.PathUnescape(segment)
+		add(segment, minSecretBytes)
+		add(decoded, minSecretBytes)
 	}
 	for param := range strings.SplitSeq(u.RawQuery, "&") {
 		name, value, _ := strings.Cut(param, "=")
 		if value == "" {
 			value = name
 		}
-		add(value)
-		if decoded, err := url.QueryUnescape(value); err == nil {
-			add(decoded)
-		}
+		decoded, _ := url.QueryUnescape(value)
+		add(value, minSecretBytes)
+		add(decoded, minSecretBytes)
 	}
 	if u.User != nil {
 		password, _ := u.User.Password()
 		login := u.User.Username() + ":" + password
-		add(u.User.Username(), password, base64.StdEncoding.EncodeToString([]byte(login)))
+		add(u.User.Username(), minSecretBytes)
+		// A password is always a credential, whatever its length.
+		add(password, 1)
+		add(base64.StdEncoding.EncodeToString([]byte(login)), 1)
 	}
 
-	secrets = slices.DeleteFunc(secrets, func(secret string) bool {
-		return secret == "" || !utf8.ValidString(secret)
-	})
 	slices.SortFunc(secrets, func(a, b string) int { return len(b) - len(a) })
-	return slices.Compact(secrets)
+	return secrets
 }
 
 // escapedForms returns the value as plain text and as escaped in a URL, HTML or JSON.
 func escapedForms(value string) []string {
-	forms := []string{value, url.PathEscape(value), url.QueryEscape(value), html.EscapeString(value)}
-	if quoted, err := json.Marshal(value); err == nil {
-		inJSON := strings.Trim(string(quoted), `"`)
+	quoted, _ := json.Marshal(value) // Cannot fail for a string.
+	inJSON := strings.Trim(string(quoted), `"`)
+	return []string{
+		value, url.PathEscape(value), url.QueryEscape(value), html.EscapeString(value), inJSON,
 		// Some encoders also escape slashes.
-		forms = append(forms, inJSON, strings.ReplaceAll(inJSON, "/", `\/`))
+		strings.ReplaceAll(value, "/", `\/`), strings.ReplaceAll(inJSON, "/", `\/`),
 	}
-	return append(forms, strings.ReplaceAll(value, "/", `\/`))
 }

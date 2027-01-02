@@ -84,8 +84,8 @@ func TestNotifyErrorRedactsBody(t *testing.T) {
 	tests := map[string]struct {
 		suffix, body, want string
 	}{
-		"path":            {"/T1/s3cret", "bad /T1/s3cret", "bad /***/***"},
-		"escaped slashes": {"/T1/s3cret", `bad \/T1\/s3cret`, `bad \/***\/***`},
+		"path":            {"/T1/s3cret", "bad /T1/s3cret", "bad /T1/***"},
+		"escaped slashes": {"/T1/s3cret", `bad \/T1\/s3cret`, `bad \/T1\/***`},
 		"other case":      {"/s3cret", "bad S3CRET", "bad ***"},
 		"query value":     {"/?auth=s3cret", "bad auth s3cret", "bad auth ***"},
 		"bare query":      {"/?s3cret", "bad s3cret", "bad ***"},
@@ -93,7 +93,11 @@ func TestNotifyErrorRedactsBody(t *testing.T) {
 		"URL escaped":     {"/s3%2fcret", "bad s3%2Fcret", "bad ***"},
 		"HTML escaped":    {"/s3&cret", "bad s3&amp;cret", "bad ***"},
 		"JSON escaped":    {"/s3&cret", `bad s3\u0026cret`, "bad ***"},
-		"overlapping":     {"/s3/s3cret", "bad s3cret", "bad ***"},
+		"overlapping":     {"/s3cr/s3cret", "bad s3cret", "bad ***"},
+		"short parts": {
+			"/a?priority=5", "unauthorized: bad token, code 45015", "unauthorized: bad token, code 45015",
+		},
+		"shortest hidden part": {"/abc/abcd", "bad abc abcd", "bad abc ***"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -112,10 +116,15 @@ func TestNotifyErrorRedactsLogin(t *testing.T) {
 	}))
 	defer server.Close()
 
-	url := strings.Replace(server.URL, "http://", "http://bell:s3cret@", 1)
-	err := notification.NewNtfyNotification(url, server.Client()).Notify(t.Context(), "hello")
-	if want := "Ntfy Error: 401 Unauthorized: *** Basic ***"; err == nil || err.Error() != want {
-		t.Errorf("error = %v, want %q", err, want)
+	// A password is hidden even when it is shorter than other parts must be.
+	for _, login := range []string{"bell:s3cret", "bell:7", "me:7"} {
+		t.Run(login, func(t *testing.T) {
+			url := strings.Replace(server.URL, "http://", "http://"+login+"@", 1)
+			err := notification.NewNtfyNotification(url, server.Client()).Notify(t.Context(), "hello")
+			if want := "Ntfy Error: 401 Unauthorized: *** Basic ***"; err == nil || err.Error() != want {
+				t.Errorf("error = %v, want %q", err, want)
+			}
+		})
 	}
 }
 
