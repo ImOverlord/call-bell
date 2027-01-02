@@ -61,9 +61,13 @@ func withButton(
 	}
 }
 
-func main() {
-	envConfig := env.Load()
-
+// newServer returns the application with its middleware and routes. The metrics
+// are left to the caller, as they can only be registered once per process.
+func newServer(
+	confs []config.Buttons,
+	buttons map[string]*button.Button,
+	service notification.Notification,
+) *echo.Echo {
 	e := echo.New()
 	e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
 		RequestIDHandler: func(c *echo.Context, s string) {
@@ -74,7 +78,35 @@ func main() {
 	e.Use(logger.Middleware())
 	e.Static("/", "views")
 	e.Renderer = newTemplates()
-	metrics.Handler(e)
+
+	e.GET("/", func(c *echo.Context) error {
+		return c.Render(http.StatusOK, "index", State{Buttons: confs})
+	})
+
+	e.POST("/notify", withButton(buttons, func(c *echo.Context, btn *button.Button) error {
+		logger := logger.GetContextLogger(c)
+		// The call must still go out if the caller closes the page, so the
+		// context is detached from the request's cancellation.
+		ctx := context.WithoutCancel(c.Request().Context())
+		if err := service.Notify(ctx, btn.Message); err != nil {
+			logger.Error().Err(err).Msg("Error while creating notification")
+			return c.Render(
+				http.StatusInternalServerError,
+				"message",
+				State{Buttons: confs, Failed: true},
+			)
+		}
+		response, err := btn.Response()
+		if err != nil {
+			logger.Error().Err(err).Msg("Failed to pick a response")
+		}
+		return c.Render(http.StatusOK, "message", State{Buttons: confs, Message: response})
+	}), rejectCrossSite())
+	return e
+}
+
+func main() {
+	envConfig := env.Load()
 
 	httpClient := notification.NewHTTPClient()
 	var notificationService notification.Notification
@@ -104,29 +136,8 @@ func main() {
 		}
 	}
 
-	e.GET("/", func(c *echo.Context) error {
-		return c.Render(http.StatusOK, "index", State{Buttons: conf.Buttons})
-	})
-
-	e.POST("/notify", withButton(buttons, func(c *echo.Context, btn *button.Button) error {
-		logger := logger.GetContextLogger(c)
-		// The call must still go out if the caller closes the page, so the
-		// context is detached from the request's cancellation.
-		ctx := context.WithoutCancel(c.Request().Context())
-		if err := notificationService.Notify(ctx, btn.Message); err != nil {
-			logger.Error().Err(err).Msg("Error while creating notification")
-			return c.Render(
-				http.StatusInternalServerError,
-				"message",
-				State{Buttons: conf.Buttons, Failed: true},
-			)
-		}
-		response, err := btn.Response()
-		if err != nil {
-			logger.Error().Err(err).Msg("Failed to pick a response")
-		}
-		return c.Render(http.StatusOK, "message", State{Buttons: conf.Buttons, Message: response})
-	}))
+	e := newServer(conf.Buttons, buttons, notificationService)
+	metrics.Handler(e)
 	log.Info().Msgf("Starting server on port %s", envConfig.Port)
 	server := echo.StartConfig{Address: fmt.Sprintf(":%s", envConfig.Port), HideBanner: true, HidePort: true}
 	// A context that is never cancelled leaves SIGINT and SIGTERM to stop the process.
