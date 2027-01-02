@@ -95,6 +95,7 @@ The URL contains the webhook credential, so keep it secret.
 
 ```bash
 docker run -d \
+  --stop-timeout 10 \
   -p 8080:8080 \
   -e NOTIFICATION_URL="your-webhook-url" \
   -e NOTIFICATION_TYPE="slack" \
@@ -104,6 +105,12 @@ docker run -d \
 ```
 
 2. Access the web interface at `http://localhost:8080`
+
+### Stopping the Application
+
+On `SIGTERM` (sent by `docker stop`) or `SIGINT` (Ctrl+C), the application stops accepting requests and waits up to 9 seconds for the current calls to be sent and answered. A call fails if the notification service does not answer within 8 seconds.
+
+Docker kills the container if it is still running after the stop timeout. This is usually 10 seconds, but some installations use less, which can cut off calls. `--stop-timeout 10` in the command above sets it explicitly.
 
 ### Features
 

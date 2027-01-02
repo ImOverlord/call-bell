@@ -10,7 +10,8 @@ import (
 )
 
 // requestTimeout covers a whole request to a provider, including reading the response.
-const requestTimeout = 10 * time.Second
+// It must stay shorter than the time a shutdown waits for the current calls.
+const requestTimeout = 8 * time.Second
 
 type Notification interface {
 	Notify(ctx context.Context, msg string) error
