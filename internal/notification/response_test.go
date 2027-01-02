@@ -12,8 +12,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-// notifyError sends a notification to a server that answers 403 with the body,
-// and returns the error text. The suffix is added to the server's URL.
+// notifyError returns the error text of a notification to a server that answers
+// 403 with the body. The suffix is added to the server's URL.
 func notifyError(
 	t *testing.T,
 	newNotification func(string, *http.Client) notification.Notification,
@@ -116,9 +116,13 @@ func TestNotifyErrorRedactsLogin(t *testing.T) {
 	}))
 	defer server.Close()
 
-	// A password is hidden even when it is shorter than other parts must be.
-	for _, login := range []string{"bell:s3cret", "bell:7", "me:7"} {
-		t.Run(login, func(t *testing.T) {
+	logins := map[string]string{
+		"long password":                      "bell:s3cret",
+		"one-character password":             "bell:7",
+		"one-character password, short user": "me:7",
+	}
+	for name, login := range logins {
+		t.Run(name, func(t *testing.T) {
 			url := strings.Replace(server.URL, "http://", "http://"+login+"@", 1)
 			err := notification.NewNtfyNotification(url, server.Client()).Notify(t.Context(), "hello")
 			if want := "Ntfy Error: 401 Unauthorized: *** Basic ***"; err == nil || err.Error() != want {
@@ -128,7 +132,6 @@ func TestNotifyErrorRedactsLogin(t *testing.T) {
 	}
 }
 
-// The status text is chosen by the provider, so it must not be logged as is.
 func TestNotifyErrorIgnoresStatusText(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		conn, _, err := http.NewResponseController(w).Hijack()
@@ -150,13 +153,11 @@ func TestNotifyErrorIgnoresStatusText(t *testing.T) {
 func TestNotifyErrorLimitsBody(t *testing.T) {
 	const secret = "s3cret-0123456789"
 	bodies := map[string]string{
-		"long":                  strings.Repeat("x", 10000),
-		"multi-byte characters": "x" + strings.Repeat("\u00e9", 5000),
-		// The credential crosses the length limit of the logged text.
-		"credential at the limit": strings.Repeat("x", 195) + secret,
-		// So much is redacted that the end of what was read is logged.
-		"only credentials": strings.Repeat(secret, 1000),
-		"mostly padding":   strings.Repeat(" ", 4090) + secret,
+		"long":                                             strings.Repeat("x", 10000),
+		"multi-byte characters":                            "x" + strings.Repeat("\u00e9", 5000),
+		"credential crossing the logged length":            strings.Repeat("x", 195) + secret,
+		"only credentials, cut by the read limit":          strings.Repeat(secret, 1000),
+		"padding, then a credential cut by the read limit": strings.Repeat(" ", 4090) + secret,
 	}
 	for name, body := range bodies {
 		t.Run(name, func(t *testing.T) {

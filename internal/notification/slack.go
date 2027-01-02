@@ -24,10 +24,13 @@ func NewSlackNotification(url string, client *http.Client) Notification {
 	}
 }
 
+// Notify sends the message to the Slack or Mattermost webhook and counts the result.
+// The error does not include the notification URL.
 func (slack *Slack) Notify(ctx context.Context, msg string) error {
 	return countResult(slack.send(ctx, msg))
 }
 
+// send posts the message to the Slack or Mattermost webhook.
 func (slack *Slack) send(ctx context.Context, msg string) error {
 	payload, err := json.Marshal(slackPayload{Text: "@channel " + msg})
 	if err != nil {
